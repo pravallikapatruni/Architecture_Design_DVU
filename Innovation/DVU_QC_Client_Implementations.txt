@@ -1,0 +1,51 @@
+Flat File structure:
+UMR: Joshua, Booker; MED ONLY (Is it flat file???? iF yes, please find correct config and pipeline names and location)
+Currently working Branch: Main
+CorrelationId: 1685686099002
+Pipeline names for MEM and MEM:
+Configuration corresponding to the MEM and MEM pipelines: 
+Data corresponding to the MEM and MEM pipelines:                                                                                                     
+
+HumanaMTV: Tom Crooke; MED, MEM
+Currently working Branch:
+CorrelationID:
+Pipeline names for MEM and MEM:
+Configuration corresponding to the MEM and MEM pipelines: 
+Datacorresponding to the MEM and MEM pipelines:
+
+ 
+HumanaCAS: Tom Crooke; MED, MEM
+Currently working Branch:
+CorrelationID:
+Pipeline names for MEM and MEM:
+Configuration corresponding to the MEM and MEM pipelines: 
+Datacorresponding to the MEM and MEM pipelines:
+
+HMSA: Andres Iriarte; TBD
+Currently working Branch:
+CorrelationID:
+Pipeline names for MEM and MEM:
+Configuration corresponding to the MEM and MEM pipelines: 
+Datacorresponding to the MEM and MEM pipelines:
+
+/*********************************************************************************************************/
+
+BCBTN: Andres Iriarte (Completed); MED, MEM
+
+UHC (Practice Extend): Josh Booker and Asad Zaki; MEM, MED, PHM, PRV
+Branch: Main
+Configuration: https://dlsoipdimaintest2.blob.core.windows.net/dvu/Configs/practiceextend/postpay-claim/practiceextend-postpay-claim-config.json
+Data: dvu / Data / practiceextend / postpay-claim / 1683743781000 / raw
+***set up new runId in DVU Destination folder
+
+***Change the send downstreams config back to DEP.
+
+BCBS-ika: MED, MEM (Non-CDM layout (Avalon format))
+
+
+Emblem: Tom Crooke; MED, MEM Avalon or CDM layout??
+Branch: Main - emblempdi-postpay-claim-avalon-prep; emblempdi-postpay-member-master-mmc-avalon
+CorrelationID: 
+Configuration: https://dlsoipdimaintest2.blob.core.windows.net/dvu/Configs/emblempdi/postpay-claim-avalon/emblempdi-postpay-claim-avalon-config.json
+Configuration: https://dlsoipdimaintest2.blob.core.windows.net/dvu/Configs/emblempdi/postpay-member-master-mmc-avalon/emblempdi-postpay-member-master-mmc-avalon-config.json
+Data: 

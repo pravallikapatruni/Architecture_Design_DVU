@@ -1,0 +1,47 @@
+ALTER SESSION SET week_start = 1;
+CREATE VIEW CLIENT_PIPELINE_STATUS AS
+SELECT c.CLIENT_NAME AS Client_Source,
+    c.DOMAIN_NAME AS Domain,
+    c.FREQUENCY AS Cadence,
+    b.PIPELINE_START_DATE_TIME,
+    DATE_PART(YEAR, b.PIPELINE_START_DATE_TIME) AS Run_Year,
+    DATE_PART(MONTH, b.PIPELINE_START_DATE_TIME) AS Run_Month,
+    --DATENAME(MONTH,CAST(b.PIPELINE_START_DATE_TIME AS DATE))  AS Run_Month_Name,
+    DATE_FROM_PARTS(1900, DATE_PART(MONTH, b.PIPELINE_START_DATE_TIME), 1) AS Run_Month_Name,
+    DATE_PART(WEEK, b.PIPELINE_START_DATE_TIME)  AS Run_Week,
+    CAST(DATEADD(dd, -(DATE_PART(dw, b.PIPELINE_START_DATE_TIME)-1), b.PIPELINE_START_DATE_TIME) AS DATE) AS WeekStart,
+    CAST(DATEADD(dd, 7-(DATE_PART(dw, b.PIPELINE_START_DATE_TIME)), b.PIPELINE_START_DATE_TIME) AS DATE) AS WeekEnd,
+    CAST(b.PIPELINE_START_DATE_TIME AS DATE)  AS Run_Date,
+    c.PIPELINE_SLA_IN_MINUTES AS OIPDI_Pipeline_SLA,
+    a.PIPELINE_ID AS PipeineId,
+    a.RUN_ID AS RunId,  
+    a.CORRELATION_ID AS CorrelationId,
+    a.checkpoint_start_datetime AS Actual_Start,
+    a.checkpoint_end_datetime AS Actual_End,
+    b.INPUT_FILE_NAMES AS Files_Received,
+    b.OUTPUT_FILE_NAMES AS Files_Published,
+    b.INPUT_FILE_SIZE AS Raw_File_Size_GB,
+    b.INPUT_FILE_RECORD_COUNT AS Records_Received,
+    b.OUTPUT_FILE_SIZE AS CDM_File_Size_GB,
+    b.OUTPUT_FILE_RECORD_COUNT AS Records_Published,
+    b.INPUT_FILE_DUPLICATE_RECORD_COUNT AS Duplicate_Records,
+    b.PIPELINE_STATUS AS Status,
+    CASE WHEN b.pipeline_status = 'C' THEN DATEDIFF(second, PIPELINE_END_DATE_TIME, PIPELINE_START_DATE_TIME)
+    ELSE NULL
+    END AS Total_Duration_to_complete_the_OIPDI_cycle,
+    
+  /*  case b.pipeline_status = 'C'
+       calculate duration using start and end date (PIPELINE_START_DATE_TIME;PIPELINE_END_DATE_TIME)
+    else
+       duration = 0
+  */
+    c.CLIENT_LOB_NAME AS Client_LOBs,
+    c.SERVICE_LOB_NAME AS Service_LOBs,
+    c.SERVICE_LOB_DESCRIPTION AS Services_Subscribed
+    FROM
+    checkpoint_events_new a
+    LEFT JOIN
+    Pipeline_Metrics_NEW b ON a.PIPELINE_ID = b.PIPELINE_ID  AND a.CORRELATION_ID = b.CORRELATION_ID AND a.RUN_ID = b.RUN_ID
+    INNER JOIN
+    OIPDI_Customer_Metadata c ON a.PIPELINE_ID = c.PIPELINE_ID
+    WHERE a.checkpoint_id = 'VETO_START'

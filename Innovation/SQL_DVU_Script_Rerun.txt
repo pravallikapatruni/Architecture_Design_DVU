@@ -1,0 +1,33 @@
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+ALTER PROCEDURE [dbo].[spRerunClient_QC_Update] (
+@clientName VARCHAR (100),
+@moduleName VARCHAR(100),
+@paramName VARCHAR (100),
+@paramValue VARCHAR (100)
+)
+AS
+BEGIN
+
+    DECLARE @clientID INT, @contribID INT
+
+    SELECT @clientID = clientID FROM dbo.Clients WHERE clientName = @clientName
+    SELECT @contribID = contribID FROM dbo.DataContributors WHERE clientID = @clientID
+
+    UPDATE ST  -- For RunRules JSON (Update module path in all subtasks)
+    SET jsonConfig = JSON_MODIFY(jsonConfig, @paramName, @paramValue)
+    FROM dbo.SubTasks ST 
+    INNER JOIN dbo.Tasks T ON ST.taskID = T.taskID
+    WHERE contribID = @contribID AND ST.subTaskTypeID = 2
+
+    UPDATE ST  -- For Data Reader JSON update filepath for given module)
+    SET jsonConfig = JSON_MODIFY(jsonConfig, '$.filePath', @paramValue)
+    FROM dbo.SubTasks ST 
+    INNER JOIN dbo.Tasks T ON ST.taskID = T.taskID
+    INNER JOIN dbo.Modules M ON T.moduleId = M.moduleID
+    WHERE contribID = @contribID AND moduleName = @moduleName AND ST.subTaskTypeID = 5
+
+END
+GO

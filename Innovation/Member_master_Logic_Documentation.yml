@@ -1,0 +1,136 @@
+1) Load data:
+Source::::
+path: "{{DATA_PATH}}/{{CORRELATION_ID}}/{{RUN_ID}}/raw/*.json"
+
+
+path: dbfs:/mnt/dep/{{CUSTOMER_NAME}}/{{PIPELINE_NAME}}/{{CORRELATION_ID}}/{{RUN_ID}}/raw/*.json
+
+live path: dbfs:/mnt/dvu/Data/uhcpdi-ei-cdm5/postpay-member-master/1692991200000/234/JSONLeaf.parquet/
+
+Sink::::
+
+{{COMMON_TABLE_PREFIX}}_{{VIEW_NAME}}_ingest (on databricks DB)
+
+Live table: oipdi_member_mastering.uhcpdi_ei_postpay_member_master_1692991200000_234_postpay_ingest
+
+
+2) Validate data:
+
+Source::::
+
+source table: {{COMMON_TABLE_PREFIX}}_{{VIEW_NAME}}_ingest
+
+Live table: oipdi_member_mastering.uhcpdi_ei_postpay_member_master_1692991200000_234_postpay_ingest
+
+validation checkpoints:
+    checks:
+      - name: memberAddress is required
+        check: member.memberAddress is not null
+      - name: memberAltIds is required
+        check: member.memberAltIds is not null
+      - name: memberId is required
+        check: member.memberId is not null
+      - name: memberNameAndDemographic is required
+        check: member.memberNameAndDemographic is not null
+      - name: membersSubscriber is required
+        check: member.membersSubscriber is not null
+
+
+Next steps: 
+1) Map corresponsing 5.0 columns 
+2) figure out which columns are crucial for validation within each of these arrays
+
+Required documents: Mapping for 4.2 and 5.0
+
+Sink::::
+
+{{COMMON_TABLE_PREFIX}}_{{VIEW_NAME}}_valid
+
+{{COMMON_TABLE_PREFIX}}_{{VIEW_NAME}}_errors
+
+{{COMMON_TABLE_PREFIX}}_{{VIEW_NAME}}_summary
+
+3) FHIR:
+Source::::
+
+source table: {{DATABASE_NAME}}.uhcpdi_ei_mastered_fhir_history (origins unknown)
+
+              {{COMMON_TABLE_PREFIX}}_{{VIEW_NAME}}_valid (created from validation step)
+
+Sink::::
+
+Sink table: 
+{{COMMON_TABLE_PREFIX}}_{{VIEW_NAME}}_delta_fhir
+
+Live table: TBD
+oipdi_member_mastering.uhcpdi_ei_postpay_member_master_1692991200000_234_delta_fhir
+
+Transformation:
+L1: max(memberAddressRecordExpirationDate)as max_exptre
+L2: GROUP BY  memberId,memberCity,memberCountry,memberState,memberStreetAddress1,memberZip,memberAltIds,memberNameAndDemographic,membersSubscriber
+
+
+***LOGIC FOR DELTA FHIR TABLE:
+
+Find "GlobalId" is null from postpay_fhir table (Left join) to mastered_fhir_history table on 
+        - lhs.id as id
+        - lhs.meta as meta
+        - lhs.resourceType as resourceType
+        - lhs.gender as gender
+        - lhs.birthDate as birthDate
+        - lhs.address as address
+        - lhs.name as name
+
+4) PRODUCER:
+
+Source::::
+
+Source table:
+{{COMMON_TABLE_PREFIX}}_{{VIEW_NAME}}_delta_fhir
+
+Live table: TBD
+oipdi_member_mastering.uhcpdi_ei_postpay_member_master_1692991200000_234_delta_fhir
+
+Sink::::
+
+oipdi_member_mastering.uhcpdi_ei_postpay_member_master_1692991200000_234_producer
+
+
+5) Pre-Mastering:
+
+Source table:
+dbfs:/mnt/dep/uhcpdi_ei/postpay_member_master/1692991200000/234/consumer/*.json
+
+oipdi_member_mastering.uhcpdi_ei_postpay_member_master_1692991200000_234_delta_fhir
+
+oipdi_member_mastering.uhcpdi_ei_mastered_fhir_history
+
+
+Live table : 
+dbfs:/mnt/dep/uhcpdi-ei/postpay-member-master/1692991200000/234/consumer/*.json
+oipdi_member_mastering.uhcpdi_ei_postpay_member_master_1692991200000_234_delta_fhir
+oipdi_member_mastering.uhcpdi_ei_mastered_fhir_history
+
+Transformation logic:
+L1: Extracting max(GlobalId) group by ValueExtracted (MemberID) from the consumer data as a response to create "member_response_final" table.
+L2: Left join back to "member_response_final" table on "ValueExtracted" column and create "member_delta_fhir_response" table. 
+    This is to add hcm global id to the delta fhir records**
+L3: 
+        - lhs.id as id
+        - lhs.meta as meta
+        - lhs.resourceType as resourceType
+        - lhs.gender as gender
+        - lhs.birthDate as birthDate
+        - lhs.address as address
+        - lhs.name as name
+        - member_response_final.GlobalId as GlobalId
+        
+      **on "ValueExtracted" column
+
+Sink::::
+
+  OUTPUT_DATA_PATH: "dbfs:/mnt/dep/uhcpdi-ei/postpay-member-master/{{CORRELATION_ID}}/{{RUN_ID}}/oipdi-outbound"
+
+
+
+

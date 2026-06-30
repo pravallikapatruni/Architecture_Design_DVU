@@ -1,0 +1,47 @@
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+ALTER PROCEDURE [dbo].[spDatabaseUpdate] 
+(
+    @clientName VARCHAR (100),
+    @contribName VARCHAR (100),
+    @jobName NVARCHAR (MAX),
+    @prodVerID INT,
+    @moduleName VARCHAR(100),
+    @groupId VARCHAR(100),    
+    @MEMFilePath VARCHAR(100), 
+    @MEDFilePath VARCHAR(100), 
+    @PHMFilePath VARCHAR(100), 
+    @PRVFilePath VARCHAR(100)
+)
+AS
+BEGIN
+
+    IF EXISTS (SELECT * FROM dbo.Clients WHERE clientName = @clientName) AND
+       EXISTS (SELECT * FROM dbo.DataContributors WHERE contribName = @contribName)
+    BEGIN
+        DECLARE @paramName VARCHAR (100),
+                @paramValue VARCHAR (100)
+
+        SET @paramName = 
+        CASE WHEN @moduleName = 'MEM' THEN '$.parameterList.dataLocationMem'
+            WHEN @moduleName = 'MED' THEN '$.parameterList.dataLocationMed'
+            WHEN @moduleName = 'PHM' THEN '$.parameterList.dataLocationPhm'
+            WHEN @moduleName = 'PRV' THEN '$.parameterList.dataLocationPrv'
+        END
+        
+        SET @paramValue = 
+        CASE WHEN @moduleName = 'MEM' THEN @MEMFilePath 
+            WHEN @moduleName = 'MED' THEN @MEDFilePath
+            WHEN @moduleName = 'PHM' THEN @PHMFilePath
+            WHEN @moduleName = 'PRV' THEN @PRVFilePath
+        END
+
+        EXEC spRerunClient_QC_Update @clientName,@moduleName,@paramName,@paramValue
+    END
+    ELSE
+        EXEC spNewClient_QC @clientName,@contribName,@jobName,@prodVerID,@MEMFilePath,@MEDFilePath,@PHMFilePath,@PRVFilePath
+
+END
+GO

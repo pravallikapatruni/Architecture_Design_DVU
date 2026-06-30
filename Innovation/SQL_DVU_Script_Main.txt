@@ -1,0 +1,93 @@
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+ALTER PROCEDURE [dbo].[spNewClient_QC] 
+(
+@clientName VARCHAR (100),
+@contribName VARCHAR (100),
+@jobName NVARCHAR (MAX),
+@prodVerID INT,
+@MEMFilePath VARCHAR(100), 
+@MEDFilePath VARCHAR(100), 
+@PHMFilePath VARCHAR(100), 
+@PRVFilePath VARCHAR(100)
+)
+AS 
+BEGIN
+
+    DECLARE @clientID INT, @contribID INT
+    SELECT @clientID = clientID FROM dbo.Clients WHERE clientName = @clientName
+    IF @clientID IS NULL
+    BEGIN
+        INSERT INTO dbo.Clients (clientName) VALUES (@clientName)
+        SET @clientID = @@identity
+    END 
+    
+    INSERT INTO dbo.DataContributors (clientID,contribName) VALUES (@clientID, @contribName)
+    SET @contribID = @@identity
+
+    INSERT INTO dbo.Jobs  (jobName, jobType, jobStartTime, jobEndTime, jobStatus, jobExecutionOrder, jobUniquetransID) 
+    VALUES (@jobName,2, NULL, NULL, 1, 1, NULL)
+    DECLARE @jobID INT = @@identity
+
+    DECLARE @tasksInserted TABLE
+    (
+        taskID INT
+        ,moduleID INT
+    )
+
+    INSERT INTO dbo.Tasks (jobID, contribID, moduleID, taskInfoID, taskName, taskStartTime, taskEndTime, taskStatus, taskExecutionOrder, dataCycleBeginDate, dataCycleEndDate)
+    OUTPUT INSERTED.taskID, INSERTED.moduleID 
+    INTO @tasksInserted
+    SELECT @jobID, @contribID, moduleID, 3, CONCAT(@clientName, ' ', moduleName, ' QC Run') AS taskName, NULL, NULL, 1, 1, NULL, NULL
+    FROM dbo.Modules WHERE prodVerID = @prodVerID
+
+
+    INSERT INTO dbo.SubTasks (taskID, subTaskName, subTaskTypeID, jsonConfig, parentsubTaskID, subTaskStatus, subTaskOrder, subTaskStartTime, subTaskEndTime)
+    SELECT T.taskID, ST.subTaskType AS subTaskName, ST.subTaskTypeID,
+    dbo.GetJsonObj(@clientName, M.moduleName, ST.subTaskTypeID,@MEMFilePath,@MEDFilePath,@PHMFilePath,@PRVFilePath)
+    , NULL, 1, CASE WHEN ST.subTaskTypeID = 11 THEN 0 ELSE 1 END AS subTaskStatus, NULL, NULL
+    FROM @tasksInserted T 
+    INNER JOIN dbo.Modules M ON T.moduleID = M.moduleID
+    FULL OUTER JOIN 
+    (
+        SELECT *, CASE WHEN subTaskTypeID = 5 THEN 1 
+                        WHEN subTaskTypeID = 8 THEN 2
+                        WHEN subTaskTypeID = 2 THEN 3
+                        WHEN subTaskTypeID = 11 THEN 4
+                    END AS subTaskOrder
+        FROM dbo.SubTaskTypes WHERE subTaskTypeID IN (5, 8, 2, 11)
+    ) ST ON 1=1
+    --LEFT JOIN @jsonConfig J ON T.moduleID = J.moduleID AND ST.subTaskTypeID = J.subTaskTypeID
+    ORDER BY taskID, subTaskOrder
+
+
+    UPDATE ST 
+    SET ST.parentsubTaskID = 1
+    FROM dbo.SubTasks ST 
+    INNER JOIN @tasksInserted T ON ST.taskID = T.taskID
+    WHERE ST.subTaskTypeID = 5
+
+    UPDATE ST 
+    SET ST.parentsubTaskID = T5.subTaskID
+    FROM dbo.SubTasks ST 
+    INNER JOIN @tasksInserted T ON ST.taskID = T.taskID
+    INNER JOIN (SELECT taskID, subTaskID FROM dbo.SubTasks WHERE subTaskTypeID = 5) T5 ON ST.taskID = T5.taskID
+    WHERE ST.subTaskTypeID = 8 
+
+    UPDATE ST 
+    SET ST.parentsubTaskID = T8.subTaskID
+    FROM dbo.SubTasks ST 
+    INNER JOIN @tasksInserted T ON ST.taskID = T.taskID
+    INNER JOIN (SELECT taskID, subTaskID FROM dbo.SubTasks WHERE subTaskTypeID = 8) T8 ON ST.taskID = T8.taskID
+    WHERE ST.subTaskTypeID = 2 
+
+    UPDATE ST 
+    SET ST.parentsubTaskID = T2.subTaskID
+    FROM dbo.SubTasks ST 
+    INNER JOIN @tasksInserted T ON ST.taskID = T.taskID
+    INNER JOIN (SELECT taskID, subTaskID FROM dbo.SubTasks WHERE subTaskTypeID = 2) T2 ON ST.taskID = T2.taskID
+    WHERE ST.subTaskTypeID = 11
+END 
+GO
