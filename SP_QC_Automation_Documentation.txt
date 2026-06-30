@@ -1,0 +1,68 @@
+Creating SP for Inserting Data into Multiple Tables Dynamically In Azure Data Studio:
+
+dbo.Clients:
+clientID (Primary Key - Int)
+clientName - Input
+
+
+dbo.DataContributors:
+contribID (Primary Key - Int)
+clientID (Foreign Key - Int)
+contribName - Input
+
+
+dbo.Jobs:
+jobID (Primary Key - Int)
+jobName - Input
+jobType (Foreign Key - Int)
+jobStartTime - Input
+jobEndTime - Input
+jobStatus - Input
+jobExecutionOrder - Input
+jobUniquetransID - Input
+
+
+dbo.Products:
+productID (Primary Key - Int)
+product - Input
+
+
+dbo.ProductVersions:
+prodVerID (Primary Key - Int)
+productID (Foreign Key - Int)
+productVersion - Input
+
+dbo.Tasks:
+taskID (Primary Key - Int)
+jobID (Foreign Key - Int)
+contribID (Foreign Key - Int)
+moduleID (Foreign Key - Int)
+taskInfoID (Foreign Key - Int)
+taskName - Input
+taskStartTime - Input
+taskEndTime - Input
+taskStatus (Foreign Key - Int)
+taskExecutionOrder - Input
+dataCycleBeginDate - Input
+dataCycleEndDate - Input
+
+
+dbo.SubTasks:
+subTaskID (Primary Key - Int)
+taskID (Foreign Key - Int)
+subTaskName - Input
+subTaskTypeID (Foreign Key - Int)
+jsonConfig - Input
+parentsubTaskID - Input
+subTaskStatus (Foreign Key - Int)
+subTaskOrder - Input
+subTaskStartTime - Input
+subTaskEndTime - Input
+
+
+dbo.RuleTags: Reference Only For Now
+ruletagID (Primary Key - Int)
+tagID (Foreign Key - Int)
+ruleConfigID (Foreign Key - Int)
+ruleAlias - Input
+prodVerID (Foreign Key - Int)
